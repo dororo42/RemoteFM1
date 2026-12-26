@@ -75,11 +75,10 @@ uint32_t bmidi_pack(const uint8_t *msg, uint32_t n, uint32_t cap, uint32_t ts_ms
     /* All data octets went out without room for the closing timestamp octet
      * and F7 in the last packet: emit a closing packet of its own. */
     if (!closed) {
-        uint8_t tail[4];
+        uint8_t tail[3];
         tail[0] = hi;
         tail[1] = lo;
-        tail[2] = lo;
-        tail[3] = 0xF7u;
+        tail[2] = 0xF7u;
         if (!pkt(ctx, tail, sizeof tail))
             return 0;
         sent++;

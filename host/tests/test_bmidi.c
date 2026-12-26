@@ -206,16 +206,17 @@ static void test_pack(void)
     got_reset();
     {
         /* 60 octets before F7 in packets of 8: ten of a header, a timestamp and six octets, then F7's own packet
-         * (the last six filled the packet: no room for the timestamp octet the closing F7 needs) */
+         * (three octets: header, timestamp, F7 -- the unit's rule takes F7 as data because a timestamp was just
+         * taken) */
         static uint8_t m[61];
         for (n = 1; n < 60; n++)
             m[n] = (uint8_t)((n * 7u) & 0x7Fu);
         m[0] = 0xF0;
         m[60] = 0xF7;
         CHECK(bmidi_pack(m, sizeof m, 8, 0, take, NULL) == 11);
-        CHECK(got_packets == 11 && got_biggest == 8 && got_n == 10u * 8u + 4u);
-        CHECK(pkt_len[0] == 8 && pkt_len[9] == 8 && pkt_len[10] == 4);
-        CHECK(got[80] == 0x80 && got[81] == 0x80 && got[82] == 0x80 && got[83] == 0xF7);
+        CHECK(got_packets == 11 && got_biggest == 8 && got_n == 10u * 8u + 3u);
+        CHECK(pkt_len[0] == 8 && pkt_len[9] == 8 && pkt_len[10] == 3);
+        CHECK(got[80] == 0x80 && got[81] == 0x80 && got[82] == 0xF7);
     }
     /* every size: the packets carry the message back through the unit's decoder rule, whole */
     for (len = 2; len <= 700; len += 7) {
