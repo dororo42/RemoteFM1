@@ -39,13 +39,14 @@ uint32_t bmidi_pack(const uint8_t *msg, uint32_t n, uint32_t cap, uint32_t ts_ms
     const uint8_t hi = (uint8_t)(0x80u | (ts >> 7)), lo = (uint8_t)(0x80u | (ts & 0x7Fu));
     const uint32_t data = n - 1u;                       /* F0 and the body: the octets before the closing F7 */
     uint32_t i = 0, sent = 0;
+    int closed = 0;
     if (!msg || !pkt || n < 2u || msg[0] != 0xF0u || msg[n - 1] != 0xF7u)
         return 0;
     if (cap > BM_MAX_CAP)
         cap = BM_MAX_CAP;
     if (cap < 8u)
         return 0;
-    while (i <= data) {
+    while (i < data) {
         uint32_t k = 0, rem, take;
         buf[k++] = hi;
         buf[k++] = lo;
@@ -53,22 +54,33 @@ uint32_t bmidi_pack(const uint8_t *msg, uint32_t n, uint32_t cap, uint32_t ts_ms
         if (rem <= cap - 4u) {
             /* The rest of the data plus the closing timestamp octet and F7
              * all fit in this packet. */
-            take = rem;
-            memcpy(buf + k, msg + i, take);
-            k += take;
-            i += take;
+            memcpy(buf + k, msg + i, rem);
+            k += rem;
+            i += rem;
             buf[k++] = lo;
             buf[k++] = 0xF7u;
+            closed = 1;
         } else {
             /* No room for the closing timestamp octet and F7: carry at most
-             * cap - 2 data octets and leave the rest (possibly zero, if rem
-             * was cap - 3) for a following packet. */
+             * cap - 2 data octets, leaving the rest for following packets. */
             take = rem < cap - 2u ? rem : cap - 2u;
             memcpy(buf + k, msg + i, take);
             k += take;
             i += take;
         }
         if (!pkt(ctx, buf, k))
+            return 0;
+        sent++;
+    }
+    /* All data octets went out without room for the closing timestamp octet
+     * and F7 in the last packet: emit a closing packet of its own. */
+    if (!closed) {
+        uint8_t tail[4];
+        tail[0] = hi;
+        tail[1] = lo;
+        tail[2] = lo;
+        tail[3] = 0xF7u;
+        if (!pkt(ctx, tail, sizeof tail))
             return 0;
         sent++;
     }
