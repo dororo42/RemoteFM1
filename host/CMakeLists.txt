@@ -33,7 +33,7 @@ endif()
 
 # ---- libremotefm1: portable (no OS calls), for macOS, iOS and WASM alike
 add_library(remotefm1 STATIC
-    src/codec.c src/screen.c src/tiles_ref.c src/panel.c src/session.c src/fake.c src/audio.c)
+    src/codec.c src/screen.c src/tiles_ref.c src/panel.c src/session.c src/fake.c src/audio.c src/bmidi.c)
 target_include_directories(remotefm1 PUBLIC include ${RFM_ROOT}/proto PRIVATE ${RFM_ROOT}/firmware/src)
 target_compile_options(remotefm1 PRIVATE -Wall -Wextra -Wshadow -Wstrict-prototypes)
 target_link_libraries(remotefm1 PUBLIC m)
@@ -56,9 +56,17 @@ if(APPLE)
     endif()
 endif()
 
+# ---- Linux back end: BLE-MIDI over BlueZ (libdbus-1.so.3 loaded at run time)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_library(remotefm1_linux STATIC src/linux/ble.c src/linux/dbus_dl.c)
+    target_include_directories(remotefm1_linux PUBLIC include PRIVATE src/linux ${RFM_ROOT}/proto)
+    target_link_libraries(remotefm1_linux PUBLIC remotefm1 pthread ${CMAKE_DL_LIBS})
+    target_compile_options(remotefm1_linux PRIVATE -Wall -Wextra -Wshadow -Wstrict-prototypes)
+endif()
+
 # ---- tests
 enable_testing()
-foreach(t codec screen panel session)
+foreach(t codec screen panel session bmidi)
     add_executable(test_${t} tests/test_${t}.c tests/frames.c)
     target_link_libraries(test_${t} PRIVATE remotefm1)
     target_include_directories(test_${t} PRIVATE tests ${RFM_ROOT}/firmware/src)
