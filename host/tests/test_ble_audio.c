@@ -51,6 +51,8 @@ typedef struct {
 static pipe_t h2d, d2h;
 static void pipe_put(pipe_t *p, const uint8_t *d, uint32_t n)
 {
+    if (n == 0u)
+        return;
     if (p->r == p->w)
         p->r = p->w = 0;
     if (p->w + n > p->cap) {

@@ -50,23 +50,27 @@ uint32_t bmidi_pack(const uint8_t *msg, uint32_t n, uint32_t cap, uint32_t ts_ms
         buf[k++] = hi;
         buf[k++] = lo;
         rem = data - i;                                 /* data octets not sent yet */
-        if (rem <= cap - 4u) {                          /* the rest, and the closing F7 after its timestamp octet */
+        if (rem <= cap - 4u) {
+            /* The rest of the data plus the closing timestamp octet and F7
+             * all fit in this packet. */
             take = rem;
-        } else {
-            take = rem < cap - 2u ? rem : cap - 2u;
-        }
-        memcpy(buf + k, msg + i, take);
-        k += take;
-        i += take;
-        if (i == data) {
+            memcpy(buf + k, msg + i, take);
+            k += take;
+            i += take;
             buf[k++] = lo;
             buf[k++] = 0xF7u;
+        } else {
+            /* No room for the closing timestamp octet and F7: carry at most
+             * cap - 2 data octets and leave the rest (possibly zero, if rem
+             * was cap - 3) for a following packet. */
+            take = rem < cap - 2u ? rem : cap - 2u;
+            memcpy(buf + k, msg + i, take);
+            k += take;
+            i += take;
         }
         if (!pkt(ctx, buf, k))
             return 0;
         sent++;
-        if (i == data)
-            break;
     }
     return sent;
 }
