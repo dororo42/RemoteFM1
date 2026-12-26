@@ -269,11 +269,11 @@ static void test_pack(void)
     {
         const uint8_t m[] = {0xF0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
                              0x0E, 0x0F, 0x10, 0x11, 0x12, 0xF7};
-        CHECK(bmidi_pack(m, sizeof m, 12, 0x1234, take, NULL) == 2);
-        CHECK(got_n == 24);
+        CHECK(bmidi_pack(m, sizeof m, 12, 0x1234, take, NULL) == 3);
+        CHECK(got_n == 26);
         CHECK(got[0] == hi_0x1234 && got[1] == lo_0x1234 && got[2] == 0xF0);
         CHECK(got[12] == hi_0x1234 && got[13] == lo_0x1234);
-        CHECK(got[22] == lo_0x1234 && got[23] == 0xF7);
+        CHECK(got[23] == hi_0x1234 && got[24] == lo_0x1234 && got[25] == 0xF7);
     }
 }
 
